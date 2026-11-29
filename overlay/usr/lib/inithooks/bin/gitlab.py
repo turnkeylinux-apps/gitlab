@@ -56,7 +56,8 @@ def main():
         elif opt == '--schema':
             schema = val
 
-    if not password:
+    interactive_password = not password
+    if interactive_password:
         d = Dialog('TurnKey Linux - First boot configuration')
         password = d.get_password(
             "GitLab Password",
@@ -126,17 +127,34 @@ def main():
         sys.exit(update_email.returncode)
 
     print("Setting GitLab 'root' user password. This might take a while.")
-    reset = run(
-        ["gitlab-rake", "gitlab:password:reset[root]"],
-        input=f"{password}\n{password}\n",
-        text=True,
-        capture_output=True,
-    )
-    if reset.stdout:
-        print(reset.stdout, end="")
-    if reset.stderr:
-        print(reset.stderr, file=sys.stderr, end="")
-    sys.exit(reset.returncode)
+    while True:
+        reset = run(
+            ["gitlab-rake", "gitlab:password:reset[root]"],
+            input=f"{password}\n{password}\n",
+            text=True,
+            capture_output=True,
+        )
+        if not reset.returncode:
+            if reset.stdout:
+                print(reset.stdout, end="")
+            return
+
+        # GitLab applies additional password policy that the firstboot
+        # dialog cannot know in advance. Only retry a recognized policy
+        # rejection, leaving operational and supplied-password failures clear.
+        errors = [line.strip() for line in reset.stderr.splitlines()
+                  if line.strip().startswith("Password ")]
+        rejected = "Unable to change password of the user with username root." in reset.stderr
+        if not interactive_password or not rejected or not errors:
+            if reset.stdout:
+                print(reset.stdout, end="")
+            if reset.stderr:
+                print(reset.stderr, file=sys.stderr, end="")
+            sys.exit(reset.returncode)
+        d.msgbox("GitLab Password", "GitLab rejected this password:\n\n" + "\n".join(errors) + "\n\nChoose another password.")
+        password = d.get_password(
+            "GitLab Password", "Enter a new password for the GitLab 'root' account.",
+            pass_req=8)
 
 
 if __name__ == "__main__":
