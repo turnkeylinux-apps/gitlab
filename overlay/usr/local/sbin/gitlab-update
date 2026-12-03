@@ -23,16 +23,20 @@ candidate=$(apt-cache policy gitlab-ce |
 fingerprint=$(gpg --show-keys --with-colons "$keyring" |
     awk -F: '$1 == "fpr" { print $10; exit }')
 
-test "$installed" = "$installed_version"
 test "$fingerprint" = "$repository_key_fingerprint"
 [[ $repository_key_sha256 =~ ^[0-9a-f]{64}$ ]]
+test -n "$candidate"
 test "$candidate" != "(none)"
+dpkg --validate-version "$installed"
+dpkg --validate-version "$candidate"
 grep -Fxq "$source_line" "$source_list"
 
-if dpkg --compare-versions "$candidate" eq "$installed"; then
+if dpkg --compare-versions "$candidate" gt "$installed"; then
+    status=supervised-upgrade-available
+elif dpkg --compare-versions "$candidate" eq "$installed"; then
     status=up-to-date
 else
-    status=supervised-upgrade-available
+    status=no-upgrade-available
 fi
 
 cat <<EOF
