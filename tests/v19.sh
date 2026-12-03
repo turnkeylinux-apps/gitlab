@@ -138,7 +138,7 @@ done
 kill -0 "$puma_pid"
 
 grep -Fxq 'VERSION_CODENAME=trixie' /etc/os-release
-grep -Eq '^turnkey-gitlab-19\.0' /etc/turnkey_version
+grep -Eq '^turnkey-gitlab-19\.1([.-]|$)' /etc/turnkey_version
 test -d /usr/share/webmin/postfix
 test -f /usr/lib/confconsole/plugins.d/Lets_Encrypt/get_certificate.py
 
@@ -149,8 +149,8 @@ test -f /usr/lib/confconsole/plugins.d/Lets_Encrypt/get_certificate.py
 : "${repository_key_fingerprint:?repository_key_fingerprint is missing from $source_file}"
 : "${repository_key_sha256:?repository_key_sha256 is missing from $source_file}"
 test "$(dpkg-query -W -f='${Version}' gitlab-ce)" = "$installed_version"
-test "$installed_version" = 19.3.0-ce.0
-test "$package_sha256" = f88f80cd61d6b2beb35aa7207591d4abdfed0e6c2c42e6ed753dd29ea5de076d
+test "$installed_version" = 19.6.2-ce.0
+test "$package_sha256" = b5a6e55f2258954695589356eb959d77fd7b19d7c62c8656f5d99af7e71a74b1
 test "$repository_key_sha256" = 003c0ca2fea61767f8c6de7a1c0f49fc88ea3c8db95e3cd1856b32ce9d876e0f
 test "$(gpg --show-keys --with-colons /usr/share/keyrings/gitlab-ce.gpg |
     awk -F: '$1 == "fpr" { print $10; exit }')" = \
